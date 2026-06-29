@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 from typing import Protocol
 
@@ -40,22 +41,74 @@ class FakeTonghuashunController:
         image.save(output_path)
 
 
+class CommandRunner:
+    def run(self, command: list[str]) -> None:
+        subprocess.run(command, check=True)
+
+
 class MacTonghuashunController:
-    def __init__(self, app_path: str = "/Applications/同花顺.app", calibration: CalibrationConfig | None = None):
+    def __init__(
+        self,
+        app_path: str = "/Applications/同花顺.app",
+        calibration: CalibrationConfig | None = None,
+        command_runner: CommandRunner | None = None,
+    ):
         self.app_path = Path(app_path)
         self.calibration = calibration or CalibrationConfig()
+        self.command_runner = command_runner or CommandRunner()
 
     def assert_safe_target(self, label: str) -> None:
         assert_safe_ui_target(label)
 
+    def page_target(self, page: ResearchPage) -> list[int]:
+        label = page.value
+        self.assert_safe_target(label)
+        if label not in self.calibration.page_targets:
+            raise RuntimeError(f"missing calibrated page target: {label}")
+        return self.calibration.page_targets[label]
+
+    def screencapture_command(self, output_path: Path) -> list[str]:
+        x, y, width, height = self.calibration.screenshot_region
+        return ["screencapture", "-R", f"{x},{y},{width},{height}", str(output_path)]
+
     def launch_or_focus(self) -> None:
         if not self.app_path.exists():
             raise FileNotFoundError(f"Tonghuashun app not found at {self.app_path}")
-        raise RuntimeError("macOS controller is inactive until calibrated automation is added in Task 9")
+        self.command_runner.run(["open", "-a", str(self.app_path)])
 
     def open_stock(self, stock: StockRecord) -> None:
-        raise RuntimeError("macOS controller is inactive until calibrated automation is added in Task 9")
+        self._click(self.calibration.search_box, label="search_box")
+        self._run_osascript(
+            f'''
+            tell application "System Events"
+              keystroke "a" using command down
+              keystroke "{_escape_applescript(stock.code)}"
+              key code 36
+            end tell
+            '''
+        )
 
     def capture_page(self, page: ResearchPage, output_path: Path) -> None:
-        self.assert_safe_target(page.value)
-        raise RuntimeError("macOS controller is inactive until calibrated automation is added in Task 9")
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        self._click(self.page_target(page), label=page.value)
+        self.command_runner.run(self.screencapture_command(output_path))
+
+    def _click(self, point: list[int], label: str) -> None:
+        self.assert_safe_target(label)
+        if len(point) != 2 or point == [0, 0]:
+            raise RuntimeError(f"missing calibrated point: {label}")
+        x, y = point
+        self._run_osascript(
+            f'''
+            tell application "System Events"
+              click at {{{x}, {y}}}
+            end tell
+            '''
+        )
+
+    def _run_osascript(self, script: str) -> None:
+        self.command_runner.run(["osascript", "-e", script.strip()])
+
+
+def _escape_applescript(value: str) -> str:
+    return value.replace("\\", "\\\\").replace('"', '\\"')

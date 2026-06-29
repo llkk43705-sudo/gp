@@ -54,6 +54,15 @@ ths-research-runner run \
   --controller mac
 ```
 
+## macOS controller status
+
+The macOS controller verifies `/Applications/同花顺.app`, launches or focuses it,
+clicks the calibrated search box, enters a stock code, clicks calibrated research
+page targets, and captures the calibrated screenshot region.
+
+The controller only uses labels from the approved research page sequence and
+passes every label through the safety checker before clicking.
+
 ## Safety note
 
 This project is limited to non-trading research automation. It must not automate
