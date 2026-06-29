@@ -44,7 +44,7 @@ class StockRunResult:
 
     @property
     def status(self) -> StockStatus:
-        if len(self.screenshots) == len(PAGE_SEQUENCE):
+        if set(PAGE_SEQUENCE).issubset(self.screenshots):
             return StockStatus.SUCCESS
         if self.screenshots:
             return StockStatus.PARTIAL

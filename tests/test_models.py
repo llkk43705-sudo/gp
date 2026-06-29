@@ -29,6 +29,21 @@ def test_stock_result_status_partial_when_some_pages_exist():
     assert result.status == StockStatus.PARTIAL
 
 
+def test_stock_result_status_partial_when_required_page_missing():
+    result = StockRunResult(
+        stock=StockRecord(code="600519"),
+        started_at=datetime(2026, 6, 29, 10, 0),
+        screenshots={
+            ResearchPage.HOME: Path("01_home.png"),
+            ResearchPage.KLINE: Path("02_kline.png"),
+            ResearchPage.F10: Path("03_f10.png"),
+            "extra": Path("extra.png"),
+        },
+    )
+
+    assert result.status == StockStatus.PARTIAL
+
+
 def test_stock_result_status_failed_when_no_pages_exist():
     result = StockRunResult(
         stock=StockRecord(code="600519"),
