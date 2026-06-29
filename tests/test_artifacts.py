@@ -11,6 +11,10 @@ def test_safe_stock_folder_name_uses_code_and_name():
     assert safe_stock_folder_name(StockRecord(code="600519", name="Kweichow/Moutai")) == "600519_Kweichow_Moutai"
 
 
+def test_safe_stock_folder_name_preserves_unicode_stock_name():
+    assert safe_stock_folder_name(StockRecord(code="600519", name="贵州茅台")) == "600519_贵州茅台"
+
+
 def test_screenshot_path_uses_stable_page_names(tmp_path: Path):
     writer = ArtifactWriter(tmp_path)
     path = writer.screenshot_path(StockRecord(code="600519", name="Moutai"), ResearchPage.F10)
