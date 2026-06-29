@@ -69,7 +69,7 @@ class MacTonghuashunController:
 
     def screencapture_command(self, output_path: Path) -> list[str]:
         region = self.calibration.screenshot_region
-        if not _is_int_list(region, length=4):
+        if not _is_valid_screenshot_region(region):
             raise RuntimeError("invalid screenshot region")
         x, y, width, height = region
         return ["screencapture", "-R", f"{x},{y},{width},{height}", str(output_path)]
@@ -122,3 +122,10 @@ def _escape_applescript(value: str) -> str:
 
 def _is_int_list(values: list[object], length: int) -> bool:
     return len(values) == length and all(type(value) is int for value in values)
+
+
+def _is_valid_screenshot_region(values: list[object]) -> bool:
+    if not _is_int_list(values, length=4):
+        return False
+    x, y, width, height = values
+    return x >= 0 and y >= 0 and width > 0 and height > 0

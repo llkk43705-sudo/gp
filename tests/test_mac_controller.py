@@ -126,6 +126,11 @@ def test_mac_controller_rejects_non_int_page_target_without_osascript(point: lis
         [10, 20, 800],
         [10, "20,800,600", 800, 600],
         [10, True, 800, 600],
+        [0, 0, 0, 0],
+        [10, 20, -800, 600],
+        [10, 20, 800, -600],
+        [-10, 20, 800, 600],
+        [10, -20, 800, 600],
     ],
 )
 def test_mac_controller_rejects_invalid_screenshot_region_without_screencapture(

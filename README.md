@@ -36,11 +36,16 @@ If `--output` is omitted, results are written under `outputs/YYYY-MM-DD_HHMM`.
 
 ## Calibrate
 
-Write a default calibration config:
+Write an editable default calibration config/template:
 
 ```bash
 ths-research-runner calibrate --config .ths_research_runner/config.json
 ```
+
+This command is a first-pass setup helper, not a complete calibration wizard.
+After writing the template, manually edit the search box, research page targets,
+and screenshot region coordinates for your display before using the macOS
+controller.
 
 ## Run with the macOS controller
 
