@@ -68,7 +68,10 @@ class MacTonghuashunController:
         return self.calibration.page_targets[label]
 
     def screencapture_command(self, output_path: Path) -> list[str]:
-        x, y, width, height = self.calibration.screenshot_region
+        region = self.calibration.screenshot_region
+        if not _is_int_list(region, length=4):
+            raise RuntimeError("invalid screenshot region")
+        x, y, width, height = region
         return ["screencapture", "-R", f"{x},{y},{width},{height}", str(output_path)]
 
     def launch_or_focus(self) -> None:
@@ -90,12 +93,15 @@ class MacTonghuashunController:
 
     def capture_page(self, page: ResearchPage, output_path: Path) -> None:
         output_path.parent.mkdir(parents=True, exist_ok=True)
+        capture_command = self.screencapture_command(output_path)
         self._click(self.page_target(page), label=page.value)
-        self.command_runner.run(self.screencapture_command(output_path))
+        self.command_runner.run(capture_command)
 
     def _click(self, point: list[int], label: str) -> None:
         self.assert_safe_target(label)
-        if len(point) != 2 or point == [0, 0]:
+        if not _is_int_list(point, length=2):
+            raise RuntimeError(f"invalid calibrated point: {label}")
+        if point == [0, 0]:
             raise RuntimeError(f"missing calibrated point: {label}")
         x, y = point
         self._run_osascript(
@@ -112,3 +118,7 @@ class MacTonghuashunController:
 
 def _escape_applescript(value: str) -> str:
     return value.replace("\\", "\\\\").replace('"', '\\"')
+
+
+def _is_int_list(values: list[object], length: int) -> bool:
+    return len(values) == length and all(type(value) is int for value in values)

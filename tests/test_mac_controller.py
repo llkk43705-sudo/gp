@@ -85,3 +85,63 @@ def test_mac_controller_rejects_unknown_page_target():
 
     with pytest.raises(RuntimeError, match="missing calibrated page target"):
         controller.page_target(ResearchPage.HOME)
+
+
+@pytest.mark.parametrize("point", [['1} end tell --', 200], [True, 200]])
+def test_mac_controller_rejects_non_int_search_box_without_osascript(point: list[object]):
+    runner = RecordingCommandRunner()
+    controller = MacTonghuashunController(
+        app_path="/Applications/同花顺.app",
+        calibration=CalibrationConfig(search_box=point),
+        command_runner=runner,
+    )
+
+    with pytest.raises(RuntimeError, match="invalid calibrated point: search_box"):
+        controller.open_stock(StockRecord(code="600519"))
+
+    assert runner.commands == []
+
+
+@pytest.mark.parametrize("point", [[300, '400} end tell --'], [300, False]])
+def test_mac_controller_rejects_non_int_page_target_without_osascript(point: list[object], tmp_path: Path):
+    runner = RecordingCommandRunner()
+    controller = MacTonghuashunController(
+        app_path="/Applications/同花顺.app",
+        calibration=CalibrationConfig(
+            screenshot_region=[10, 20, 800, 600],
+            page_targets={"home": point},
+        ),
+        command_runner=runner,
+    )
+
+    with pytest.raises(RuntimeError, match="invalid calibrated point: home"):
+        controller.capture_page(ResearchPage.HOME, tmp_path / "shot.png")
+
+    assert runner.commands == []
+
+
+@pytest.mark.parametrize(
+    "region",
+    [
+        [10, 20, 800],
+        [10, "20,800,600", 800, 600],
+        [10, True, 800, 600],
+    ],
+)
+def test_mac_controller_rejects_invalid_screenshot_region_without_screencapture(
+    region: list[object], tmp_path: Path
+):
+    runner = RecordingCommandRunner()
+    controller = MacTonghuashunController(
+        app_path="/Applications/同花顺.app",
+        calibration=CalibrationConfig(
+            screenshot_region=region,
+            page_targets={"home": [300, 400]},
+        ),
+        command_runner=runner,
+    )
+
+    with pytest.raises(RuntimeError, match="invalid screenshot region"):
+        controller.capture_page(ResearchPage.HOME, tmp_path / "shot.png")
+
+    assert runner.commands == []
