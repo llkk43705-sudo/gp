@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+from openpyxl import Workbook
 
 from ths_research_runner.input_loader import InputValidationError, load_stock_records
 from ths_research_runner.models import StockRecord
@@ -31,6 +32,18 @@ def test_load_xlsx_preserves_leading_zero_code(tmp_path: Path):
     assert load_stock_records(path) == [
         StockRecord(code="000001", name="Ping An Bank", note="")
     ]
+
+
+def test_load_xlsx_preserves_zero_padded_numeric_code_format(tmp_path: Path):
+    path = tmp_path / "stocks.xlsx"
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet["A1"] = "code"
+    sheet["A2"] = 1
+    sheet["A2"].number_format = "000000"
+    workbook.save(path)
+
+    assert load_stock_records(path)[0].code == "000001"
 
 
 def test_load_rejects_blank_code_rows(tmp_path: Path):
