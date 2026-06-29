@@ -15,6 +15,20 @@ def test_safe_stock_folder_name_preserves_unicode_stock_name():
     assert safe_stock_folder_name(StockRecord(code="600519", name="贵州茅台")) == "600519_贵州茅台"
 
 
+def test_safe_stock_folder_name_guards_dot_segments():
+    folder_name = safe_stock_folder_name(StockRecord(code=".."))
+
+    assert folder_name not in {".", ".."}
+    assert folder_name
+
+
+def test_safe_stock_folder_name_guards_all_invalid_segments():
+    folder_name = safe_stock_folder_name(StockRecord(code="///"))
+
+    assert folder_name not in {".", ".."}
+    assert folder_name
+
+
 def test_screenshot_path_uses_stable_page_names(tmp_path: Path):
     writer = ArtifactWriter(tmp_path)
     path = writer.screenshot_path(StockRecord(code="600519", name="Moutai"), ResearchPage.F10)

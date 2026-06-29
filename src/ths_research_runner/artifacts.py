@@ -19,7 +19,10 @@ PAGE_FILENAMES: dict[ResearchPage, str] = {
 def safe_stock_folder_name(stock: StockRecord) -> str:
     suffix = f"_{stock.name}" if stock.name else ""
     raw_name = f"{stock.code}{suffix}"
-    return re.sub(r"[\x00-\x1f/:\\]+", "_", raw_name).strip("_")
+    folder_name = re.sub(r"[\x00-\x1f/:\\]+", "_", raw_name).strip("_")
+    if folder_name in {"", ".", ".."}:
+        return "stock"
+    return folder_name
 
 
 class ArtifactWriter:
