@@ -3,13 +3,31 @@ import pytest
 from ths_research_runner.safety import SafetyViolation, assert_safe_ui_target, is_forbidden_ui_target
 
 
-def test_forbidden_targets_include_trading_words_in_english_and_chinese():
-    assert is_forbidden_ui_target("buy button")
-    assert is_forbidden_ui_target("sell order")
-    assert is_forbidden_ui_target("撤单")
-    assert is_forbidden_ui_target("买入")
-    assert is_forbidden_ui_target("卖出")
-    assert is_forbidden_ui_target("委托确认")
+@pytest.mark.parametrize(
+    "label",
+    [
+        "buy button",
+        "sell order",
+        "cancel order",
+        "submit trade",
+        "confirm order",
+        "open order panel",
+        "trade ticket",
+        "买入",
+        "卖出",
+        "撤单",
+        "下单",
+        "委托",
+        "成交",
+        "交易",
+        "确认",
+        "BUY button",
+        "Sell order",
+        "CONFIRM order",
+    ],
+)
+def test_forbidden_targets_include_trading_words_in_english_and_chinese(label):
+    assert is_forbidden_ui_target(label)
 
 
 def test_research_targets_are_allowed():
