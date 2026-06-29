@@ -5,6 +5,7 @@ from typing import Protocol
 
 from PIL import Image
 
+from ths_research_runner.calibration import CalibrationConfig
 from ths_research_runner.models import ResearchPage, StockRecord
 from ths_research_runner.safety import assert_safe_ui_target
 
@@ -40,8 +41,9 @@ class FakeTonghuashunController:
 
 
 class MacTonghuashunController:
-    def __init__(self, app_path: str = "/Applications/同花顺.app"):
+    def __init__(self, app_path: str = "/Applications/同花顺.app", calibration: CalibrationConfig | None = None):
         self.app_path = Path(app_path)
+        self.calibration = calibration or CalibrationConfig()
 
     def assert_safe_target(self, label: str) -> None:
         assert_safe_ui_target(label)
