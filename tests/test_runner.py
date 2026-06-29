@@ -1,7 +1,10 @@
 from pathlib import Path
 
+from openpyxl import load_workbook
+
+from ths_research_runner.artifacts import ArtifactWriter
 from ths_research_runner.controller import FakeTonghuashunController
-from ths_research_runner.models import ResearchPage, StockRecord, StockStatus
+from ths_research_runner.models import PAGE_SEQUENCE, ResearchPage, StockRecord, StockStatus
 from ths_research_runner.runner import run_batch
 
 
@@ -13,8 +16,17 @@ def test_run_batch_captures_all_pages_and_summary(tmp_path: Path):
     )
 
     assert results[0].status == StockStatus.SUCCESS
-    assert (tmp_path / "600519_Moutai" / "01_home.png").exists()
-    assert (tmp_path / "summary.xlsx").exists()
+    assert set(results[0].screenshots) == set(PAGE_SEQUENCE)
+    for screenshot in results[0].screenshots.values():
+        assert screenshot.exists()
+
+    summary = tmp_path / "summary.xlsx"
+    assert summary.exists()
+    workbook = load_workbook(summary)
+    sheet = workbook.active
+    assert sheet["A2"].value == "600519"
+    assert sheet["B2"].value == "Moutai"
+    assert sheet["D2"].value == "success"
 
 
 def test_run_batch_marks_partial_and_continues(tmp_path: Path):
@@ -33,6 +45,30 @@ def test_run_batch_marks_partial_and_continues(tmp_path: Path):
     assert (tmp_path / "600519" / "03_f10.png").exists()
     assert results[1].status == StockStatus.SUCCESS
     assert (tmp_path / "000001" / "04_finance.png").exists()
+
+
+def test_run_batch_captures_setup_failure_and_continues(tmp_path: Path, monkeypatch):
+    original_ensure_stock_dir = ArtifactWriter.ensure_stock_dir
+
+    def fail_for_first_stock(self, stock: StockRecord):
+        if stock.code == "600519":
+            raise RuntimeError("cannot create stock folder")
+        return original_ensure_stock_dir(self, stock)
+
+    monkeypatch.setattr(ArtifactWriter, "ensure_stock_dir", fail_for_first_stock)
+
+    results = run_batch(
+        stocks=[StockRecord(code="600519"), StockRecord(code="000001")],
+        output_dir=tmp_path,
+        controller=FakeTonghuashunController(),
+    )
+
+    assert results[0].status == StockStatus.FAILED
+    assert results[0].failure_reason == "cannot create stock folder"
+    assert results[0].finished_at is not None
+    assert results[1].status == StockStatus.SUCCESS
+    assert (tmp_path / "000001" / "04_finance.png").exists()
+    assert (tmp_path / "summary.xlsx").exists()
 
 
 class FailFinanceForFirstStockController(FakeTonghuashunController):

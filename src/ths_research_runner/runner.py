@@ -19,8 +19,8 @@ def run_batch(
 
     for stock in stocks:
         result = StockRunResult(stock=stock, started_at=datetime.now())
-        writer.ensure_stock_dir(stock)
         try:
+            writer.ensure_stock_dir(stock)
             controller.open_stock(stock)
             for page in PAGE_SEQUENCE:
                 _capture_page(controller, writer, result, page)
